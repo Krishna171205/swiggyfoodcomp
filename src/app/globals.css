@@ -1,26 +1,151 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+/*
+ * Grabbit Campus design tokens.
+ * Orange = action and brand. Charcoal = structure and text.
+ * Warm off-white canvas, white cards, green only for success.
+ */
+@theme {
+  --font-sans: var(--font-satoshi), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-clash), var(--font-satoshi), ui-sans-serif, system-ui, sans-serif;
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+  --color-brand-50: #fff4ec;
+  --color-brand-100: #ffe6d3;
+  --color-brand-200: #ffcba6;
+  --color-brand-300: #ffa66b;
+  --color-brand-400: #ff8538;
+  --color-brand-500: #ff6a13;
+  --color-brand-600: #eb5a06;
+  --color-brand-700: #c44804;
+  --color-brand-800: #9c3a0a;
+  --color-brand-900: #7e320c;
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+  --color-ink-50: #f6f6f7;
+  --color-ink-100: #ececee;
+  --color-ink-200: #d6d7db;
+  --color-ink-300: #b3b5bc;
+  --color-ink-400: #8a8d96;
+  --color-ink-500: #6b6e78;
+  --color-ink-600: #4f525b;
+  --color-ink-700: #3a3c44;
+  --color-ink-800: #25272d;
+  --color-ink-900: #17181c;
+
+  --color-cream: #fbf8f4;
+  --color-sand: #f3ede5;
+  --color-sand-dark: #e7ded2;
+
+  --color-leaf-50: #effaf3;
+  --color-leaf-100: #d8f3e1;
+  --color-leaf-500: #16a34a;
+  --color-leaf-600: #15803d;
+  --color-leaf-700: #166534;
+
+  --color-veg: #128a3f;
+  --color-nonveg: #b3261e;
+
+  --shadow-card: 0 1px 2px rgb(23 24 28 / 0.04), 0 4px 16px -6px rgb(23 24 28 / 0.08);
+  --shadow-lift: 0 2px 4px rgb(23 24 28 / 0.05), 0 16px 32px -12px rgb(23 24 28 / 0.18);
+  --shadow-brand: 0 10px 24px -10px rgb(235 90 6 / 0.55);
+
+  --radius-card: 1.25rem;
+
+  --animate-pulse-soft: pulse-soft 1.8s ease-in-out infinite;
+  --animate-rise: rise 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+
+  @keyframes pulse-soft {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.45; }
+  }
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: none; }
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    @apply bg-cream text-ink-900 font-sans antialiased;
+    font-feature-settings: "ss01", "tnum" 0;
+  }
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+    letter-spacing: -0.01em;
+  }
+  ::selection {
+    background: var(--color-brand-200);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-brand-500);
+    outline-offset: 2px;
+  }
+  input, textarea, select, button {
+    font: inherit;
+  }
+}
+
+@layer utilities {
+  .tabular { font-variant-numeric: tabular-nums; }
+  .scrollbar-none { scrollbar-width: none; }
+  .scrollbar-none::-webkit-scrollbar { display: none; }
+  /* Visible but quiet horizontal scrollbar, for boards a mouse user must be able to discover. */
+  .scrollbar-thin { scrollbar-width: thin; scrollbar-color: var(--color-sand-dark) transparent; }
+  .scrollbar-thin::-webkit-scrollbar { height: 8px; }
+  .scrollbar-thin::-webkit-scrollbar-thumb { background: var(--color-sand-dark); border-radius: 999px; }
+  .pb-safe { padding-bottom: max(env(safe-area-inset-bottom), 0px); }
+  .text-balance { text-wrap: balance; }
+  /* Fine film grain for dark premium surfaces (pair with a low opacity). */
+  .bg-grain {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  /* Warm gradient ink for accent words in display headings. */
+  .text-gradient-brand {
+    background-image: linear-gradient(100deg, var(--color-brand-300), var(--color-brand-500) 45%, #ffb44d);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .animate-float { animation: float 7s ease-in-out infinite; }
+  .animate-float-slow { animation: float 9s ease-in-out -2s infinite; }
+  /* Subtle diagonal hatching used for blocked slots and demo notes. */
+  .bg-hatch {
+    background-image: repeating-linear-gradient(135deg, rgb(23 24 28 / 0.06) 0 6px, transparent 6px 12px);
+  }
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+
+@keyframes reveal-up {
+  from { opacity: 0; transform: translateY(28px); }
+  to { opacity: 1; transform: none; }
+}
+
+/*
+ * Sections ease in as they scroll into view. Progressive enhancement: browsers
+ * without scroll-driven animations (and anyone asking for reduced motion) just
+ * see the content, fully visible, with no JavaScript involved.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .reveal {
+      animation: reveal-up linear both;
+      animation-timeline: view();
+      animation-range: cover 0% cover 18%;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
