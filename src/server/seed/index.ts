@@ -7,6 +7,7 @@ import { round2 } from "@/lib/money";
 import { computeTotals, coinsEarned, lineTotal, partnerEarnings, unitPrice } from "@/lib/pricing";
 import { mapDistanceMetres } from "@/lib/delivery-state";
 import { newOrderNumber, newOtp, newPickupToken, newShortCode } from "@/lib/codes";
+import { createHash } from "node:crypto";
 
 /**
  * Demo data generator. Deterministic (seeded PRNG) apart from being
@@ -15,7 +16,20 @@ import { newOrderNumber, newOtp, newPickupToken, newShortCode } from "@/lib/code
  */
 
 type Row = Record<string, unknown>;
-const uuid = () => crypto.randomUUID();
+
+/**
+ * Row ids are random, except in a serverless demo (Vercel without DATABASE_URL).
+ * There every instance seeds its own PGlite copy, so ids come from a fixed
+ * sequence instead: the copies match, and a session or link made on one
+ * instance is valid on the others. `seed()` restarts the sequence.
+ */
+let stableIdSeq: number | null = null;
+export const stableSeedIds = () => Boolean(process.env.VERCEL) && !process.env.DATABASE_URL;
+const uuid = () => {
+  if (stableIdSeq === null) return crypto.randomUUID();
+  const h = createHash("sha256").update(`grabbit-demo-seed:${stableIdSeq++}`).digest("hex");
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-${((parseInt(h[16], 16) & 3) | 8).toString(16)}${h.slice(17, 20)}-${h.slice(20, 32)}`;
+};
 
 function mulberry32(seed: number) {
   let a = seed >>> 0;
@@ -52,6 +66,8 @@ export function localAuthUserFactory(q: Queryable, opts: { reuse?: boolean } = {
   return async (email, password, meta) => {
     // One hash for the shared demo password keeps seeding fast.
     hashed ??= await hashPassword(password);
+    // Take the id first, even when reusing, so stable sequences stay aligned.
+    const id = uuid();
     if (opts.reuse) {
       // Keep existing ids so signed-in demo sessions survive a reset.
       const found = await q.one<{ id: string }>(`select id from auth.users where lower(email) = lower($1)`, [email]);
@@ -60,7 +76,6 @@ export function localAuthUserFactory(q: Queryable, opts: { reuse?: boolean } = {
         return found.id;
       }
     }
-    const id = uuid();
     await q.query(`insert into auth.users(id, email, encrypted_password, raw_user_meta_data) values ($1, $2, $3, $4::jsonb)`, [id, email, hashed, JSON.stringify(meta)]);
     return id;
   };
@@ -98,6 +113,7 @@ export async function resetDemoData(db: Db, opts: { createAuthUser?: CreateAuthU
 export async function seed(db: Db, opts: { now?: Date; createAuthUser?: CreateAuthUser; reuseAuthUsers?: boolean; log?: (m: string) => void } = {}) {
   const now = opts.now ?? new Date();
   const log = opts.log ?? (() => {});
+  stableIdSeq = stableSeedIds() ? 0 : null;
   await db.tx(async (q) => {
     const rnd = mulberry32(20261222);
     const pick = <T,>(arr: readonly T[]) => arr[Math.floor(rnd() * arr.length)];

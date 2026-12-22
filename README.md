@@ -7,6 +7,8 @@
 
 Grabbit Campus is a campus food platform. Students order ahead into a **Smart Slot**, then pick up with a QR code or get a campus delivery. Merchants run a live kitchen board with **Batch Kitchen** suggestions. Admins operate the campus. Delivery partners run verified handoffs. All four roles share one backend and one database, and changes made in one dashboard appear in the others live.
 
+**Live demo:** https://grabbit-campus-bay.vercel.app (quick-look mode: every demo account works, but use a local run for the full ordering flow; see [Deploying to Vercel](#deploying-to-vercel)).
+
 ---
 
 ## Contents
@@ -299,8 +301,9 @@ Both are plain, explainable rules (`src/lib/slots.ts` and `src/lib/kitchen.ts`),
 A deployment without Supabase variables still runs in local demo mode, but on serverless it is **only good for a quick look**:
 
 - PGlite lives in `/tmp` and resets on cold starts.
-- Each serverless instance has its own copy, so roles on different instances may not see each other's changes.
-- Set `SESSION_SECRET` there.
+- Each serverless instance seeds its own copy. Seeded ids are stable on Vercel (`stableSeedIds` in `src/server/seed/index.ts`), so sign-in and every seeded page work on any instance.
+- New writes (carts, orders, status changes) stay on the instance that handled them, so ordering can fail with "Your cart is empty", and roles may not see each other's changes.
+- Set `SESSION_SECRET` there. `vercel.json` pins the Next.js framework preset; without it, a CLI-created project serves only `public/`.
 
 Use Supabase for any shared demo.
 
