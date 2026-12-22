@@ -1,0 +1,9 @@
+# Never upload local data, secrets or build output with `vercel deploy`.
+.data
+.env
+.env.*
+!.env.example
+.next
+node_modules
+*.pem
+.vercel
